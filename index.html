@@ -279,20 +279,19 @@ function castTd(b,n){
 }
 function castTj(b){
  if(b.hp<=0||b.st>0||b.fly>0||b.sn>0||b.aim>0||b.tj>0||b.cd>0)return;
- b.cd=10;b.tj=3;b.tjN=0;
+ b.cd=10;b.tj=3;b.tjN=0;b.tjRot=-1;b.tjHit=new Set();
  fx.push({t:'txt',x:b.x,y:b.y-b.r-14,s:'โซ่หมุน!',l:1,c:'#b68cff'});
  burst(b.x,b.y,'#b68cff',14,200,.4);
 }
+function TJ_LEN(spin){return 72+14*Math.sin(spin)}
 function drawChain(b){
- const R=78,ry=R*.42,n=15,el=3-b.tj,spin=el/3*6*2*Math.PI;
+ const spin=(3-b.tj)/3*6*2*Math.PI,a=spin;
+ const L=TJ_LEN(spin),N=Math.max(2,Math.floor(L/11));
  ctx.save();
- for(let i=0;i<n;i++){
-  const a=spin+i/n*2*Math.PI;
-  const x=b.x+Math.cos(a)*R,y=b.y+Math.sin(a)*ry;
-  const ang=Math.atan2(ry*Math.cos(a),-R*Math.sin(a));
-  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
-  ctx.globalAlpha=Math.sin(a)<0?.55:1;
-  ctx.drawImage(IMG.chain,-13,-3,26,6);
+ for(let i=1;i<=N;i++){
+  const s=i/N*L,x=b.x+Math.cos(a)*s,y=b.y+Math.sin(a)*s;
+  ctx.save();ctx.translate(x,y);ctx.rotate(a);
+  ctx.drawImage(IMG.chain,-8,-3.5,16,7);
   ctx.restore();
  }
  ctx.restore();
@@ -328,7 +327,7 @@ function step(dt){
    if(b.aim>0){b.aim-=dt;b.vx=0;b.vy=0;if(b.aim<=0)snipe(b)}
    if(b.sn>0){b.sn-=dt;b.vx=0;b.vy=0}
    if(b.sp>0){b.sp-=dt;b.spT-=dt;if(b.spT<=0&&b.spHits<8){b.spT=3/8;const e=near(b,64);if(e){hurt(e,3);b.spHits++}}}
-   if(b.tj>0){b.tj-=dt;const n=Math.min(6,Math.floor((3-b.tj)/0.5+1e-6));while(b.tjN<n){b.tjN++;for(const e of balls){if(e===b||e.hp<=0)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<=78+e.r){hurt(e,10);fx.push({t:'ring',x:e.x,y:e.y,R:22,c:'#c9a0ff',l:.25})}}clip('swing')}if(b.tj<=0)b.tj=0}
+   if(b.tj>0){b.tj-=dt;const el=3-b.tj,spin=el/3*6*2*Math.PI,n=Math.min(6,Math.floor(el/0.5+1e-6));const L=TJ_LEN(spin),a=spin%(2*Math.PI);const rot=Math.floor(spin/(2*Math.PI));if(b.tjRot!==rot){b.tjRot=rot;b.tjHit=new Set()}for(const e of balls){if(e===b||e.hp<=0||b.tjHit.has(e))continue;const dx=e.x-b.x,dy=e.y-b.y;if(Math.hypot(dx,dy)>L+e.r)continue;const da=Math.atan2(Math.sin(Math.atan2(dy,dx)-a),Math.cos(Math.atan2(dy,dx)-a));if(Math.abs(da)<.35){b.tjHit.add(e);hurt(e,10);fx.push({t:'ring',x:e.x,y:e.y,R:22,c:'#c9a0ff',l:.25})}}while(b.tjN<n){b.tjN++;clip('swing')}if(b.tj<=0)b.tj=0}
    let tx=null;
   if(b.p){if(target)tx=target}else{const e=near(b);if(e)tx=e;if(b.cd<=0&&Math.random()<dt*1.5*(b.p?1:DF().cast)&&near(b,b.k==='isagi'||b.k==='matthew'?400:170))cast(b)}
   if(b.st>0||b.fly>0||b.pu>0||b.aim>0||b.sn>0)tx=null;if(b.sp>0&&b.sp<=2.5&&b.st<=0&&b.fly<=0&&b.pu<=0&&b.sn<=0)tx=near(b);if(tx){const a=Math.atan2(tx.y-b.y,tx.x-b.x),k=Math.min(1,Math.hypot(tx.x-b.x,tx.y-b.y)/60);b.vx+=Math.cos(a)*140*k*dt*slow*(b.p?1:DF().spd);b.vy+=Math.sin(a)*140*k*dt*slow*(b.p?1:DF().spd)}
